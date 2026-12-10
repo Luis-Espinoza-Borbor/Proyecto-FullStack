@@ -1,0 +1,19 @@
+{
+  "name": "canchapro-api",
+  "version": "1.0.0",
+  "description": "API REST para la gestión de reservas horarias y control de cobros en complejos de canchas sintéticas (Guayaquil).",
+  "main": "src/server.js",
+  "private": true,
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning src/server.js",
+    "dev": "node --disable-warning=ExperimentalWarning --watch src/server.js",
+    "seed": "node --disable-warning=ExperimentalWarning scripts/seed.js",
+    "test": "node --disable-warning=ExperimentalWarning --test"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}

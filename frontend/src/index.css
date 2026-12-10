@@ -1,0 +1,253 @@
+:root {
+  --cp-sidebar-bg: #132a1e;
+  --cp-sidebar-active: #236b43;
+  --cp-lime: #a3e635;
+  --cp-green-btn: #1b653d;
+  --cp-green-btn-hover: #145030;
+  --cp-green-soft: #eaf5ee;
+  --cp-bg: #f6f8f7;
+  --cp-border: #e6eae8;
+  --cp-text-muted: #6b7280;
+}
+
+body {
+  background-color: var(--cp-bg);
+  color: #111827;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  margin: 0;
+}
+
+/* Layout con Sidebar fijo */
+.cp-layout {
+  display: flex;
+  min-height: 100vh;
+}
+
+.cp-sidebar {
+  width: 245px;
+  min-width: 245px;
+  background-color: var(--cp-sidebar-bg);
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 1.5rem 1rem;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+}
+
+.cp-brand-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background-color: var(--cp-lime);
+  display: inline-block;
+}
+
+.cp-brand-title {
+  color: var(--cp-lime);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  font-size: 1.05rem;
+}
+
+.cp-brand-sub {
+  font-size: 0.65rem;
+  letter-spacing: 0.08em;
+  color: #9ca3af;
+  text-transform: uppercase;
+}
+
+.cp-nav-link {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: #d1d5db;
+  text-decoration: none;
+  padding: 0.65rem 0.9rem;
+  border-radius: 0.65rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+  transition: all 0.15s ease;
+  margin-bottom: 0.3rem;
+}
+
+.cp-nav-link:hover {
+  color: #ffffff;
+  background-color: rgba(255, 255, 255, 0.07);
+}
+
+.cp-nav-link.active {
+  background-color: var(--cp-sidebar-active);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.cp-main {
+  flex: 1;
+  padding: 2rem 2.5rem;
+  max-width: 1380px;
+}
+
+.cp-kicker {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--cp-green-btn);
+}
+
+.cp-card {
+  background: #ffffff;
+  border: 1px solid var(--cp-border);
+  border-radius: 0.9rem;
+  padding: 1.35rem;
+}
+
+/* KPI Cards con borde lateral de acento */
+.cp-kpi {
+  background: #ffffff;
+  border: 1px solid var(--cp-border);
+  border-radius: 0.85rem;
+  padding: 1.15rem 1.25rem;
+  position: relative;
+  overflow: hidden;
+  height: 100%;
+}
+
+.cp-kpi::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 12px;
+  bottom: 12px;
+  width: 4px;
+  border-radius: 0 4px 4px 0;
+}
+
+.cp-kpi-green::before { background-color: #1b653d; }
+.cp-kpi-lime::before  { background-color: #84cc16; }
+.cp-kpi-blue::before  { background-color: #2563eb; }
+.cp-kpi-amber::before { background-color: #f59e0b; }
+
+.cp-btn-primary {
+  background-color: var(--cp-green-btn);
+  border: none;
+  color: #ffffff;
+  font-weight: 600;
+  border-radius: 0.65rem;
+  padding: 0.6rem 1.15rem;
+  transition: background 0.15s;
+}
+
+.cp-btn-primary:hover {
+  background-color: var(--cp-green-btn-hover);
+  color: #ffffff;
+}
+
+.cp-btn-soft {
+  background-color: var(--cp-green-soft);
+  border: none;
+  color: var(--cp-green-btn);
+  font-weight: 600;
+  border-radius: 0.65rem;
+  padding: 0.6rem 1.15rem;
+}
+
+.cp-btn-soft:hover {
+  background-color: #dceee2;
+  color: var(--cp-green-btn);
+}
+
+/* Matriz Calendario Figma */
+.cp-cal-grid {
+  display: grid;
+  grid-template-columns: 115px repeat(15, minmax(56px, 1fr));
+  gap: 6px;
+  align-items: center;
+}
+
+.cp-slot {
+  height: 44px;
+  border-radius: 0.45rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 2px 4px;
+  border: none;
+  cursor: pointer;
+  line-height: 1.1;
+  transition: transform 0.1s ease;
+}
+
+.cp-slot:hover {
+  transform: scale(1.04);
+}
+
+.cp-slot-libre {
+  background-color: #f3f4f6;
+  color: transparent;
+}
+.cp-slot-libre:hover {
+  background-color: #e7f4ec;
+  color: #1b653d;
+}
+
+.cp-slot-libre-tag {
+  background-color: #e7f4ec;
+  color: #1b653d;
+}
+
+.cp-slot-reservado {
+  background-color: #fde68a;
+  color: #78350f;
+}
+
+.cp-slot-pagado {
+  background-color: #1b653d;
+  color: #ffffff;
+}
+
+.cp-slot-bloqueado {
+  background-color: #fee2e2;
+  color: #991b1b;
+  cursor: not-allowed;
+}
+
+/* Badges estado */
+.cp-badge-pagado {
+  background-color: #e7f4ec;
+  color: #1b653d;
+  padding: 0.35rem 0.75rem;
+  border-radius: 0.45rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.cp-badge-abono {
+  background-color: #fef3c7;
+  color: #92400e;
+  padding: 0.35rem 0.75rem;
+  border-radius: 0.45rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.cp-badge-libre {
+  background-color: #e0f2fe;
+  color: #075985;
+  padding: 0.35rem 0.75rem;
+  border-radius: 0.45rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+@media (max-width: 991px) {
+  .cp-layout { flex-direction: column; }
+  .cp-sidebar { width: 100%; height: auto; position: static; }
+  .cp-main { padding: 1.25rem; }
+}
