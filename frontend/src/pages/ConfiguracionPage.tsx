@@ -44,7 +44,7 @@ export function ConfiguracionPage({ usuario }: Props) {
       setError('');
       await api.actualizarConfiguracion({
         complejo: { nombre: nombreComplejo, ciudad, direccion },
-        horario: { apertura, cierre },
+        horario: { apertura, cierre, duracionTurnoMin: 60 },
         tarifas: {
           tarifaHora: Number(tarifaHora),
           anticipoMinimo: Number(anticipoMinimo),

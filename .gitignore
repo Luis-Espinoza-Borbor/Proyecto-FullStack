@@ -1,0 +1,4 @@
+@"
+firebase-service-account.json
+backups/
+"@ | Out-File -Append -Encoding utf8 .gitignore

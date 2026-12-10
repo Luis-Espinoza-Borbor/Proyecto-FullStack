@@ -28,9 +28,15 @@ export default function App() {
       .finally(() => setVerificando(false));
   }, []);
 
-  const logout = () => {
-    localStorage.removeItem('canchapro_token');
-    setUsuario(null);
+  const logout = async () => {
+    try {
+      await api.logout();
+    } catch {
+      // Si el backend no responde, igual limpiamos la sesión en el navegador
+    } finally {
+      localStorage.removeItem('canchapro_token');
+      setUsuario(null);
+    }
   };
 
   if (verificando) return <div className="p-5 text-center text-muted">Cargando CanchaPro...</div>;
