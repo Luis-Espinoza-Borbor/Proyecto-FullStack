@@ -9,6 +9,7 @@ import { CalendarioPage } from './pages/CalendarioPage';
 import { ReservasPage } from './pages/ReservasPage';
 import { ClientesPage } from './pages/ClientesPage';
 import { PagosPage } from './pages/PagosPage';
+import { AnaliticasPage } from './pages/AnaliticasPage';
 import { ConfiguracionPage } from './pages/ConfiguracionPage';
 
 export default function App() {
@@ -32,7 +33,7 @@ export default function App() {
     try {
       await api.logout();
     } catch {
-      // Si el backend no responde, igual limpiamos la sesión en el navegador
+      localStorage.removeItem('canchapro_token');
     } finally {
       localStorage.removeItem('canchapro_token');
       setUsuario(null);
@@ -54,7 +55,10 @@ export default function App() {
             <Route path="/clientes" element={<ClientesPage />} />
             <Route path="/pagos" element={<PagosPage />} />
             {usuario.rol === 'admin' && (
-              <Route path="/configuracion" element={<ConfiguracionPage usuario={usuario} />} />
+              <>
+                <Route path="/analiticas" element={<AnaliticasPage />} />
+                <Route path="/configuracion" element={<ConfiguracionPage usuario={usuario} />} />
+              </>
             )}
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

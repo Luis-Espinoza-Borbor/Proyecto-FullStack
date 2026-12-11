@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom';
-import { LayoutGrid, Calendar, Plus, Users, DollarSign, Settings, LogOut } from 'lucide-react';
+import { LayoutGrid, Calendar, Plus, Users, DollarSign, BarChart3, Settings, LogOut } from 'lucide-react';
 import type { Usuario } from '../types/models';
 
 interface Props {
@@ -10,16 +10,19 @@ interface Props {
 export function Sidebar({ usuario, onLogout }: Props) {
   return (
     <aside className="cp-sidebar">
-      <div>
-        <div className="px-2 mb-4">
-          <div className="d-flex align-items-center gap-2">
-            <span className="cp-brand-dot" />
-            <span className="cp-brand-title">CANCHAPRO</span>
-          </div>
-          <div className="cp-brand-sub mt-1">Gestión de canchas</div>
+      <div className="p-4">
+        <div className="d-flex align-items-center gap-2 fw-bold fs-5 text-white">
+          <span
+            className="rounded-circle d-inline-block"
+            style={{ width: 10, height: 10, backgroundColor: '#76e05b' }}
+          />
+          <span>CANCHAPRO</span>
+        </div>
+        <div className="text-white-50" style={{ fontSize: '0.72rem', letterSpacing: '0.06em' }}>
+          GESTIÓN DE CANCHAS
         </div>
 
-        <nav>
+        <nav className="mt-4 d-flex flex-column gap-1">
           <NavLink to="/" end className={({ isActive }) => `cp-nav-link ${isActive ? 'active' : ''}`}>
             <LayoutGrid size={17} /> Panel principal
           </NavLink>
@@ -36,23 +39,27 @@ export function Sidebar({ usuario, onLogout }: Props) {
             <DollarSign size={17} /> Pagos
           </NavLink>
           {usuario.rol === 'admin' && (
-            <NavLink to="/configuracion" className={({ isActive }) => `cp-nav-link ${isActive ? 'active' : ''}`}>
-              <Settings size={17} /> Configuración
-            </NavLink>
+            <>
+              <NavLink to="/analiticas" className={({ isActive }) => `cp-nav-link ${isActive ? 'active' : ''}`}>
+                <BarChart3 size={17} /> Analíticas
+              </NavLink>
+              <NavLink to="/configuracion" className={({ isActive }) => `cp-nav-link ${isActive ? 'active' : ''}`}>
+                <Settings size={17} /> Configuración
+              </NavLink>
+            </>
           )}
         </nav>
       </div>
 
-      <div className="px-2 pt-3 border-top border-secondary border-opacity-25">
-        <div className="fw-semibold small text-white text-capitalize">
-          {usuario.rol === 'admin' ? 'Administrador' : usuario.nombre}
-        </div>
-        <div className="text-secondary" style={{ fontSize: '0.73rem' }}>
+      <div className="mt-auto p-4 border-top border-white border-opacity-10">
+        <div className="fw-semibold small text-white">{usuario.rol === 'admin' ? 'Administrador' : usuario.nombre}</div>
+        <div className="text-white-50 mb-3" style={{ fontSize: '0.75rem' }}>
           Complejo deportivo · Guayaquil
         </div>
         <button
+          type="button"
           onClick={onLogout}
-          className="btn btn-sm btn-outline-light w-100 mt-3 d-flex align-items-center justify-content-center gap-1 opacity-75"
+          className="btn btn-outline-light btn-sm w-100 d-flex align-items-center justify-content-center gap-2 border-opacity-25"
         >
           <LogOut size={14} /> Cerrar sesión
         </button>

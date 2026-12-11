@@ -27,7 +27,6 @@ export function hoyGuayaquil(): string {
 }
 
 export const api = {
-  // Autenticación y sesiones
   login: (correo: string, password: string) =>
     request<{ token: string; usuario: Usuario }>('/api/auth/login', {
       method: 'POST',
@@ -39,7 +38,6 @@ export const api = {
     }),
   me: () => request<Usuario>('/api/auth/me'),
 
-  // Respaldos
   respaldoFirebaseAhora: () =>
     request<{
       documentoId: string;
@@ -47,10 +45,10 @@ export const api = {
       resumen: { totalReservas: number; totalPagos: number; ingresosRecaudados: number };
     }>('/api/backups/firebase-semanal', { method: 'POST' }),
 
-  // Dashboard
   resumenDashboard: (fecha: string) => request<any>(`/api/dashboard/resumen?fecha=${fecha}`),
+  analiticasDetalladas: (desde: string, hasta: string) =>
+    request<any>(`/api/dashboard/analiticas?desde=${desde}&hasta=${hasta}`),
 
-  // Disponibilidad y Reservas
   disponibilidad: (fecha: string, canchaId?: number) => {
     const q = new URLSearchParams({ fecha });
     if (canchaId) q.set('canchaId', String(canchaId));
@@ -72,7 +70,6 @@ export const api = {
   marcarNoAsistio: (id: number) =>
     request<Reserva>(`/api/reservas/${id}/no-asistio`, { method: 'PATCH' }),
 
-  // Canchas y Bloqueos
   listarCanchas: (soloActivas = false) =>
     request<Cancha[]>(`/api/canchas${soloActivas ? '?activa=true' : ''}`),
   crearCancha: (body: { nombre: string; tarifaHora: number; descripcion?: string }) =>
@@ -86,7 +83,6 @@ export const api = {
     request(`/api/canchas/${canchaId}/bloqueos`, { method: 'POST', body: JSON.stringify(body) }),
   eliminarBloqueo: (id: number) => request(`/api/bloqueos/${id}`, { method: 'DELETE' }),
 
-  // Clientes
   listarClientes: (q = '') =>
     request<Cliente[]>(`/api/clientes${q ? `?q=${encodeURIComponent(q)}` : ''}`),
   historialCliente: (id: number) =>
@@ -96,7 +92,6 @@ export const api = {
   actualizarCliente: (id: number, body: Partial<Cliente>) =>
     request<Cliente>(`/api/clientes/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
 
-  // Pagos
   listarPagos: (mes?: string) =>
     request<{ resumen: any; movimientos: any[] }>(`/api/pagos${mes ? `?mes=${mes}` : ''}`),
   pagosPendientes: () =>
@@ -104,7 +99,6 @@ export const api = {
   registrarPago: (body: { reservaId: number; monto: number; metodo: 'efectivo' | 'transferencia'; referencia?: string }) =>
     request('/api/pagos', { method: 'POST', body: JSON.stringify(body) }),
 
-  // Configuración
   obtenerConfiguracion: () => request<Configuracion>('/api/configuracion'),
   actualizarConfiguracion: (body: Partial<Configuracion>) =>
     request<Configuracion>('/api/configuracion', { method: 'PUT', body: JSON.stringify(body) }),
