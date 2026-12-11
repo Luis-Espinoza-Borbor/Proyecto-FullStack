@@ -1,5 +1,6 @@
 'use strict';
 
+// Dependencias y utilidades
 const { badRequest, notFound, conflict } = require('../errors');
 const {
   cuerpo,
@@ -19,6 +20,7 @@ const {
 const configuracion = require('./configuracion');
 const clientes = require('./clientes');
 
+// Constantes y consulta base de reservas
 const ESTADOS = ['reservado', 'pagado', 'cancelado', 'no_asistio'];
 const METODOS = ['efectivo', 'transferencia'];
 
@@ -31,6 +33,7 @@ const SELECT_RESERVA = `
   JOIN canchas ca ON ca.id = r.cancha_id
   JOIN clientes cl ON cl.id = r.cliente_id`;
 
+// Formateo de objeto reserva
 function mapear(r) {
   const valorTotal = redondear(r.valor_total);
   const abonado = redondear(r.abonado);
@@ -48,6 +51,7 @@ function mapear(r) {
   };
 }
 
+// Listado y filtrado de reservas
 function listar(db, query = {}) {
   const where = [];
   const params = [];
@@ -73,12 +77,14 @@ function listar(db, query = {}) {
   return db.prepare(sql).all(...params).map(mapear);
 }
 
+// Consulta de reserva por ID
 function obtener(db, id) {
   const fila = db.prepare(`${SELECT_RESERVA} WHERE r.id = ?`).get(id);
   if (!fila) throw notFound('Reserva no encontrada');
   return mapear(fila);
 }
 
+// Validaciones internas de cliente, fecha y disponibilidad
 function resolverCliente(db, body) {
   if (body.clienteId !== undefined && body.clienteId !== null) {
     const id = parseId(body.clienteId, 'clienteId');
@@ -130,6 +136,7 @@ function verificarTurnoDisponible(db, { canchaId, canchaNombre, f, h, excluirRes
   }
 }
 
+// Creación de nueva reserva y abono inicial
 function crear(db, body) {
   body = cuerpo(body);
   const f = fecha(body.fecha);
@@ -190,6 +197,7 @@ function crear(db, body) {
   });
 }
 
+// Actualización de reserva existente
 function actualizar(db, id, body) {
   body = cuerpo(body);
   return transaccion(db, () => {
@@ -241,6 +249,7 @@ function actualizar(db, id, body) {
   });
 }
 
+// Cancelación y registro de inasistencia
 function cancelar(db, id) {
   return transaccion(db, () => {
     const actual = db.prepare('SELECT id, estado FROM reservas WHERE id = ?').get(id);
@@ -265,6 +274,7 @@ function marcarNoAsistio(db, id) {
   });
 }
 
+// Reprogramación de una o varias reservas
 function reprogramar(db, body) {
   body = cuerpo(body);
   const lista = Array.isArray(body.reservas) ? body.reservas : [body];
@@ -327,6 +337,7 @@ function reprogramar(db, body) {
   });
 }
 
+// Consulta de disponibilidad horaria por fecha
 function disponibilidad(db, query = {}) {
   const f = fecha(query.fecha);
   const cfg = configuracion.leerPlano(db);
@@ -389,16 +400,5 @@ function disponibilidad(db, query = {}) {
   };
 }
 
-module.exports = {
-  listar,
-  obtener,
-  crear,
-  actualizar,
-  cancelar,
-  marcarNoAsistio,
-  reprogramar,
-  disponibilidad,
-  mapear,
-  ESTADOS,
-  METODOS,
-};
+// Exportaciones
+module.exports = { listar, obtener, crear, actualizar, cancelar, marcarNoAsistio, reprogramar, disponibilidad, mapear, ESTADOS, METODOS, };

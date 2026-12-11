@@ -1,5 +1,6 @@
 'use strict';
 
+// Dependencias y utilidades
 const { notFound, conflict, badRequest } = require('../errors');
 const {
   cuerpo,
@@ -15,6 +16,7 @@ const {
 } = require('../util');
 const configuracion = require('./configuracion');
 
+// Formateo de datos de cancha y bloqueo
 const mapear = (c) => ({
   id: c.id,
   nombre: c.nombre,
@@ -32,6 +34,7 @@ const mapearBloqueo = (b) => ({
   motivo: b.motivo,
 });
 
+// Listado y consulta de canchas
 function listar(db, query = {}) {
   const activa = booleanoQuery(query.activa, 'activa');
   const filas =
@@ -47,6 +50,7 @@ function obtener(db, id) {
   return mapear(fila);
 }
 
+// Creación de cancha
 function crear(db, body) {
   body = cuerpo(body);
   const nombre = texto(body.nombre, 'nombre', { requerido: true, max: 60 });
@@ -68,6 +72,7 @@ function crear(db, body) {
   }
 }
 
+// Actualización de cancha
 function actualizar(db, id, body) {
   body = cuerpo(body);
   const actual = db.prepare('SELECT * FROM canchas WHERE id = ?').get(id);
@@ -100,6 +105,7 @@ function actualizar(db, id, body) {
   }
 }
 
+// Eliminación de cancha
 function eliminar(db, id) {
   const actual = db.prepare('SELECT * FROM canchas WHERE id = ?').get(id);
   if (!actual) throw notFound('Cancha no encontrada');
@@ -120,6 +126,7 @@ function eliminar(db, id) {
   return { eliminada: true, id };
 }
 
+// Gestión de bloqueos de horario
 function crearBloqueo(db, canchaId, body) {
   body = cuerpo(body);
   const f = fecha(body.fecha);
@@ -175,4 +182,5 @@ function eliminarBloqueo(db, bloqueoId) {
   return { eliminado: true, id: bloqueoId };
 }
 
+// Exportaciones
 module.exports = { listar, obtener, crear, actualizar, eliminar, crearBloqueo, eliminarBloqueo };

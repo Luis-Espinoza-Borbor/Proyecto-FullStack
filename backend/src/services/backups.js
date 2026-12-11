@@ -1,5 +1,6 @@
 'use strict';
 
+// Dependencias y utilidades
 const fs = require('node:fs');
 const path = require('node:path');
 const sqlite = require('node:sqlite');
@@ -8,9 +9,11 @@ const { initializeApp, getApps, cert } = require('firebase-admin/app');
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');
 const { hoy, horaActual, formatHora, redondear } = require('../util');
 
+// Configuración de rutas y estado Firebase
 const DIR_LOCAL = path.join(__dirname, '..', '..', 'backups', 'local');
 let firestoreDb = null;
 
+// Inicialización de Cloud Firestore
 function inicializarFirebase() {
   if (firestoreDb) return firestoreDb;
 
@@ -39,10 +42,11 @@ function inicializarFirebase() {
   }
 }
 
+// Cálculo de fechas de la semana actual
 function obtenerRangoSemanaActual() {
   const ahora = new Date();
   const local = new Date(ahora.toLocaleString('en-US', { timeZone: 'America/Guayaquil' }));
-  const diaSemana = local.getDay(); // 0 = Domingo, 1 = Lunes ... 6 = Sábado
+  const diaSemana = local.getDay();
   const diffLunes = diaSemana === 0 ? -6 : 1 - diaSemana;
 
   const lunes = new Date(local);
@@ -57,9 +61,7 @@ function obtenerRangoSemanaActual() {
   return { inicio: fmt(lunes), fin: fmt(domingo) };
 }
 
-/**
- * 1. Respaldo Local inmediato al cerrar sesión (Administrador o Recepcionista)
- */
+// Respaldo local al cerrar sesión
 async function respaldarLocalAlSalir(db, usuario) {
   fs.mkdirSync(DIR_LOCAL, { recursive: true });
 
@@ -105,9 +107,7 @@ async function respaldarLocalAlSalir(db, usuario) {
   };
 }
 
-/**
- * 2. Respaldo Semanal en Firebase Firestore (Domingos 23:00 Guayaquil)
- */
+// Respaldo semanal en Firebase Firestore
 async function respaldarSemanaEnFirebase(db, origen = 'cron_domingo_23h') {
   const firestore = inicializarFirebase();
   if (!firestore) {
@@ -175,9 +175,7 @@ async function respaldarSemanaEnFirebase(db, origen = 'cron_domingo_23h') {
   };
 }
 
-/**
- * Inicia el programador: todos los domingos a las 23:00 (hora Guayaquil)
- */
+// Programación de respaldo automático semanal
 function iniciarCronSemanal(db) {
   inicializarFirebase();
 
@@ -198,6 +196,7 @@ function iniciarCronSemanal(db) {
   console.log('[Cron Semanal] Programado: Domingos a las 23:00 (America/Guayaquil) -> Firebase.');
 }
 
+// Exportaciones
 module.exports = {
   respaldarLocalAlSalir,
   respaldarSemanaEnFirebase,

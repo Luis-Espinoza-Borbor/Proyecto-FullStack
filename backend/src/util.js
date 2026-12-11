@@ -1,27 +1,26 @@
 'use strict';
 
+// Dependencias y configuración de zona horaria
 const { badRequest } = require('./errors');
 
 const ZONA = 'America/Guayaquil';
 
-/** Fecha de hoy (AAAA-MM-DD) en la zona horaria de Guayaquil. */
+// Funciones de fecha y hora local
 const hoy = () => new Date().toLocaleDateString('en-CA', { timeZone: ZONA });
 
-/** Hora actual (0-23) en Guayaquil. */
 const horaActual = () =>
   Number(
     new Intl.DateTimeFormat('en-GB', { timeZone: ZONA, hour: '2-digit', hourCycle: 'h23' }).format(new Date())
   );
 
-/** Redondea a 2 decimales. */
+// Utilidades numéricas y de formato
 const redondear = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
 
-/** Convierte dólares a centavos enteros (evita errores de coma flotante al comparar). */
 const centavos = (n) => Math.round(Number(n) * 100);
 
-/** 18 -> "18:00" */
 const formatHora = (h) => `${String(h).padStart(2, '0')}:00`;
 
+// Validación y sanitización de entradas
 function cuerpo(body) {
   if (body === undefined || body === null) return {};
   if (typeof body !== 'object' || Array.isArray(body)) {
@@ -73,7 +72,6 @@ function fecha(valor, campo = 'fecha') {
   return valor;
 }
 
-/** "18:00" -> 18. Los turnos son de 1 hora, por eso los minutos deben ser 00. */
 function hora(valor, campo = 'horaInicio') {
   const m = typeof valor === 'string' ? /^(\d{1,2}):00$/.exec(valor.trim()) : null;
   if (!m || Number(m[1]) > 23) {
@@ -100,7 +98,7 @@ function booleanoQuery(valor, campo) {
   throw badRequest(`El parámetro "${campo}" debe ser true o false`);
 }
 
-/** Ejecuta fn dentro de una transacción; BEGIN IMMEDIATE serializa escrituras concurrentes. */
+// Control de transacciones y manejo de restricciones SQLite
 function transaccion(db, fn) {
   db.exec('BEGIN IMMEDIATE');
   try {
@@ -115,6 +113,7 @@ function transaccion(db, fn) {
 
 const esViolacionUnica = (e) => Boolean(e && /UNIQUE constraint failed/i.test(e.message || ''));
 
+// Exportaciones
 module.exports = {
   ZONA,
   hoy,

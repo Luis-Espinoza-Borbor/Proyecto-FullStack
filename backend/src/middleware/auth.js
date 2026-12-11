@@ -1,9 +1,10 @@
 'use strict';
 
+// Dependencias y errores
 const { unauthorized, forbidden } = require('../errors');
 const servicioAuth = require('../services/auth');
 
-/** Si llega Authorization: Bearer <token>, valida y adjunta req.usuario. */
+// Validación de token Bearer
 function adjuntarUsuario(db) {
   return (req, res, next) => {
     const auth = req.headers.authorization;
@@ -15,13 +16,13 @@ function adjuntarUsuario(db) {
   };
 }
 
-/** Exige sesión iniciada. */
+// Verificación de sesión activa
 function requerirAuth(req, res, next) {
   if (!req.usuario) throw unauthorized('Debes iniciar sesión para acceder a este recurso');
   next();
 }
 
-/** Exige rol específico cuando hay sesión iniciada (o siempre si estricto = true). */
+// Control de permisos por rol
 function requerirRol(...roles) {
   return (req, res, next) => {
     if (req.usuario && !roles.includes(req.usuario.rol)) {
@@ -31,4 +32,5 @@ function requerirRol(...roles) {
   };
 }
 
+// Exportaciones
 module.exports = { adjuntarUsuario, requerirAuth, requerirRol };

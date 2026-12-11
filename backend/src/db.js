@@ -1,10 +1,12 @@
 'use strict';
 
+// Dependencias y módulos de SQLite
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { DatabaseSync } = require('node:sqlite');
 
+// Definición del esquema de base de datos e índices
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS usuarios (
   id            INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -33,7 +35,7 @@ CREATE TABLE IF NOT EXISTS canchas (
 CREATE TABLE IF NOT EXISTS bloqueos_cancha (
   id          INTEGER PRIMARY KEY AUTOINCREMENT,
   cancha_id   INTEGER NOT NULL REFERENCES canchas (id) ON DELETE CASCADE,
-  fecha       TEXT    NOT NULL,                       -- AAAA-MM-DD
+  fecha       TEXT    NOT NULL,
   hora_inicio INTEGER NOT NULL CHECK (hora_inicio BETWEEN 0 AND 23),
   hora_fin    INTEGER NOT NULL CHECK (hora_fin BETWEEN 1 AND 24 AND hora_fin > hora_inicio),
   motivo      TEXT    NOT NULL,
@@ -57,15 +59,13 @@ CREATE TABLE IF NOT EXISTS reservas (
   id          INTEGER PRIMARY KEY AUTOINCREMENT,
   cliente_id  INTEGER NOT NULL REFERENCES clientes (id),
   cancha_id   INTEGER NOT NULL REFERENCES canchas (id),
-  fecha       TEXT    NOT NULL,                       -- AAAA-MM-DD
+  fecha       TEXT    NOT NULL,
   hora_inicio INTEGER NOT NULL CHECK (hora_inicio BETWEEN 0 AND 23),
   valor_total REAL    NOT NULL CHECK (valor_total >= 0),
   estado      TEXT    NOT NULL DEFAULT 'reservado' CHECK (estado IN ('reservado', 'pagado', 'cancelado', 'no_asistio')),
   creado_en   TEXT    NOT NULL DEFAULT (datetime('now'))
 );
 
--- Garantía a nivel de base de datos contra la "doble reserva":
--- una cancha no puede tener dos reservas activas en la misma fecha y hora.
 CREATE UNIQUE INDEX IF NOT EXISTS ux_reservas_turno
   ON reservas (cancha_id, fecha, hora_inicio)
   WHERE estado <> 'cancelado';
@@ -79,7 +79,7 @@ CREATE TABLE IF NOT EXISTS pagos (
   tipo       TEXT    NOT NULL CHECK (tipo IN ('abono', 'saldo')),
   metodo     TEXT    NOT NULL CHECK (metodo IN ('efectivo', 'transferencia')),
   referencia TEXT,
-  fecha_pago TEXT    NOT NULL                          -- AAAA-MM-DD
+  fecha_pago TEXT    NOT NULL
 );
 
 CREATE INDEX IF NOT EXISTS ix_pagos_reserva ON pagos (reserva_id);
@@ -91,6 +91,7 @@ CREATE TABLE IF NOT EXISTS configuracion (
 );
 `;
 
+// Parámetros de configuración inicial del complejo
 const CONFIG_POR_DEFECTO = {
   nombre_complejo: 'CanchaPro Guayaquil',
   ciudad: 'Guayaquil, Ecuador',
@@ -102,16 +103,14 @@ const CONFIG_POR_DEFECTO = {
   avisos_reservas: 'true',
 };
 
+// Encriptación de contraseñas con salt aleatorio
 function hashPassword(password) {
   const salt = crypto.randomBytes(16).toString('hex');
   const hash = crypto.scryptSync(password, salt, 64).toString('hex');
   return `${salt}:${hash}`;
 }
 
-/**
- * Abre (y si hace falta crea) la base de datos SQLite.
- * @param {string} archivo ruta del archivo o ':memory:' (útil en pruebas)
- */
+// Apertura, inicialización y carga de datos base en SQLite
 function openDb(archivo = process.env.DB_FILE || path.join(__dirname, '..', 'data', 'canchapro.db')) {
   if (archivo !== ':memory:') fs.mkdirSync(path.dirname(archivo), { recursive: true });
   const db = new DatabaseSync(archivo);
@@ -131,4 +130,5 @@ function openDb(archivo = process.env.DB_FILE || path.join(__dirname, '..', 'dat
   return db;
 }
 
+// Exportaciones
 module.exports = { openDb, hashPassword };

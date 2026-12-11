@@ -1,21 +1,22 @@
 'use strict';
 
+// Dependencias y servicios
 const { fecha, formatHora, redondear, hoy, horaActual } = require('../util');
 const configuracion = require('./configuracion');
 const reservas = require('./reservas');
 const pagos = require('./pagos');
 
-/** Datos del "Panel principal": tarjetas de resumen, agenda del día y alerta de saldos. */
+// Generación de resumen diario para el panel principal
 function resumen(db, query = {}) {
   const f = query.fecha !== undefined ? fecha(query.fecha) : hoy();
   const cfg = configuracion.leerPlano(db);
   const delDia = reservas.listar(db, { fecha: f });
 
+  // Cálculo de disponibilidad de canchas
   const activas = db.prepare('SELECT id FROM canchas WHERE activa = 1 ORDER BY id').all();
   const ocupados = new Set(delDia.map((r) => `${r.cancha.id}|${r.horaInicio}`));
   const libre = (cancha, h) => !ocupados.has(`${cancha.id}|${formatHora(h)}`);
 
-  // Si el día consultado es hoy, "disponible" se mide desde la hora actual; si no, desde la apertura.
   const base = f === hoy() ? Math.min(Math.max(horaActual(), cfg.apertura), cfg.cierre) : cfg.apertura;
   let disponibles = 0;
   let proximoTurnoLibre = null;
@@ -29,9 +30,11 @@ function resumen(db, query = {}) {
     }
   }
 
+  // Cálculo de ingresos y saldos pendientes
   const { ingresos } = db.prepare('SELECT COALESCE(SUM(monto), 0) AS ingresos FROM pagos WHERE fecha_pago = ?').get(f);
   const pendientes = pagos.pendientes(db);
 
+  // Construcción de respuesta del panel
   return {
     fecha: f,
     reservas: {
@@ -57,4 +60,5 @@ function resumen(db, query = {}) {
   };
 }
 
+// Exportaciones
 module.exports = { resumen };

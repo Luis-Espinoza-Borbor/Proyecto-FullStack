@@ -1,8 +1,10 @@
 'use strict';
 
+// Dependencias y utilidades
 const { badRequest } = require('../errors');
 const { cuerpo, texto, numero, hora, formatHora, transaccion } = require('../util');
 
+// Lectura plana de parámetros
 function leerPlano(db) {
   const m = {};
   for (const fila of db.prepare('SELECT clave, valor FROM configuracion').all()) m[fila.clave] = fila.valor;
@@ -19,6 +21,7 @@ function leerPlano(db) {
   };
 }
 
+// Consulta de configuración estructurada
 function obtener(db) {
   const c = leerPlano(db);
   return {
@@ -36,6 +39,7 @@ function obtener(db) {
   };
 }
 
+// Actualización de parámetros del complejo
 function actualizar(db, body) {
   body = cuerpo(body);
   const actual = leerPlano(db);
@@ -109,4 +113,5 @@ function actualizar(db, body) {
   return obtener(db);
 }
 
+// Exportaciones
 module.exports = { leerPlano, obtener, actualizar };

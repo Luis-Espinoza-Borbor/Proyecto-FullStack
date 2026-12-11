@@ -1,15 +1,19 @@
+// Dependencias e iconos
 import { NavLink } from 'react-router-dom';
 import { LayoutGrid, Calendar, Plus, Users, DollarSign, BarChart3, Settings, LogOut } from 'lucide-react';
 import type { Usuario } from '../types/models';
 
+// Propiedades del componente
 interface Props {
   usuario: Usuario;
   onLogout: () => void;
 }
 
+// Barra lateral de navegación principal
 export function Sidebar({ usuario, onLogout }: Props) {
   return (
     <aside className="cp-sidebar">
+      {/* Encabezado y enlaces de navegación */}
       <div className="p-4">
         <div className="d-flex align-items-center gap-2 fw-bold fs-5 text-white">
           <span
@@ -22,6 +26,7 @@ export function Sidebar({ usuario, onLogout }: Props) {
           GESTIÓN DE CANCHAS
         </div>
 
+        {/* Rutas operativas y exclusivas de administrador */}
         <nav className="mt-4 d-flex flex-column gap-1">
           <NavLink to="/" end className={({ isActive }) => `cp-nav-link ${isActive ? 'active' : ''}`}>
             <LayoutGrid size={17} /> Panel principal
@@ -51,6 +56,7 @@ export function Sidebar({ usuario, onLogout }: Props) {
         </nav>
       </div>
 
+      {/* Información de sesión activa y cierre de sesión */}
       <div className="mt-auto p-4 border-top border-white border-opacity-10">
         <div className="fw-semibold small text-white">{usuario.rol === 'admin' ? 'Administrador' : usuario.nombre}</div>
         <div className="text-white-50 mb-3" style={{ fontSize: '0.75rem' }}>

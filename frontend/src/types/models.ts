@@ -1,3 +1,4 @@
+// Roles y datos de autenticación de usuarios
 export type RolUsuario = 'admin' | 'recepcionista';
 
 export interface Usuario {
@@ -7,6 +8,7 @@ export interface Usuario {
   rol: RolUsuario;
 }
 
+// Modelo de cancha deportiva
 export interface Cancha {
   id: number;
   nombre: string;
@@ -15,6 +17,7 @@ export interface Cancha {
   activa: boolean;
 }
 
+// Modelo de cliente y métricas acumuladas
 export interface Cliente {
   id: number;
   nombre: string;
@@ -28,6 +31,7 @@ export interface Cliente {
   saldo: number;
 }
 
+// Estados de reserva, métodos de pago y estructura de turno
 export type EstadoReserva = 'reservado' | 'pagado' | 'cancelado' | 'no_asistio';
 export type MetodoPago = 'efectivo' | 'transferencia';
 
@@ -44,6 +48,7 @@ export interface Reserva {
   estado: EstadoReserva;
 }
 
+// Estructuras para la matriz diaria del calendario
 export interface TurnoTablero {
   hora: string;
   estado: 'disponible' | 'reservado' | 'pagado' | 'bloqueado';
@@ -63,6 +68,7 @@ export interface DisponibilidadDia {
   }>;
 }
 
+// Registro individual de abonos y liquidaciones
 export interface MovimientoPago {
   id: number;
   reservaId: number;
@@ -75,6 +81,7 @@ export interface MovimientoPago {
   fecha: string;
 }
 
+// Parámetros globales del complejo deportivo
 export interface Configuracion {
   complejo: { nombre: string; ciudad: string; direccion: string };
   horario: { apertura: string; cierre: string; duracionTurnoMin: number };

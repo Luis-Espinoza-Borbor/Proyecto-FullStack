@@ -1,21 +1,58 @@
+// Dependencias, iconos y servicios
 import { useEffect, useState } from 'react';
 import * as XLSX from 'xlsx';
-import { Download, TrendingUp, Clock, Calendar } from 'lucide-react';
+import { FileSpreadsheet, TrendingUp, Clock, Calendar, DollarSign } from 'lucide-react';
 import { api, hoyGuayaquil } from '../services/api';
 
-export function AnaliticasPage() {
-  const hoy = hoyGuayaquil();
-  const [desde, setDesde] = useState(`${hoy.slice(0, 7)}-01`);
-  const [hasta, setHasta] = useState(hoy);
-  const [data, setData] = useState<any>(null);
-  const [error, setError] = useState('');
-  const [cargando, setCargando] = useState(false);
+// Definición de estructura de datos analíticos
+interface DatosAnaliticas {
+  rango: { desde: string; hasta: string };
+  kpis: {
+    totalReservas: number;
+    totalFacturado: number;
+    totalRecaudado: number;
+    totalPendiente: number;
+    totalEfectivo: number;
+    totalTransferencia: number;
+    diaPico: { dia: string; reservas: number; ingresos: number } | null;
+    horaPico: { hora: string; reservas: number; ingresos: number } | null;
+  };
+  porDia: Array<{ dia: string; reservas: number; ingresos: number; facturado: number }>;
+  porHora: Array<{ hora: string; reservas: number; ingresos: number; facturado: number }>;
+  porCancha: Array<{ cancha: string; reservas: number; ingresos: number; porCobrar: number }>;
+  detalleReservas: Array<{
+    id: number;
+    fecha: string;
+    hora: string;
+    cancha: string;
+    cliente: string;
+    telefono: string;
+    valorTotal: number;
+    abonado: number;
+    saldo: number;
+    estado: string;
+  }>;
+}
 
-  const cargar = async () => {
+// Vista de analíticas y reportes del complejo
+export function AnaliticasPage() {
+  // Estados de filtros de fecha y consulta
+  const hoy = hoyGuayaquil();
+  const [anioStr, mesStr] = hoy.split('-');
+  const ultimoDia = new Date(Number(anioStr), Number(mesStr), 0).getDate();
+  const [desde, setDesde] = useState(`${anioStr}-${mesStr}-01`);
+  const [hasta, setHasta] = useState(`${anioStr}-${mesStr}-${String(ultimoDia).padStart(2, '0')}`);
+  const [datos, setDatos] = useState<DatosAnaliticas | null>(null);
+  const [cargando, setCargando] = useState(true);
+  const [error, setError] = useState('');
+
+  // Carga inicial y filtrado de métricas desde la API
+  const cargar = async (fDesde = desde, fHasta = hasta) => {
     try {
       setCargando(true);
       setError('');
-      setData(await api.analiticasDetalladas(desde, hasta));
+      const res = await api.analiticasDetalladas(fDesde, fHasta);
+      setDatos(res);
     } catch (err: any) {
       setError(err.message);
     } finally {
@@ -25,327 +62,329 @@ export function AnaliticasPage() {
 
   useEffect(() => {
     cargar();
-  }, [desde, hasta]);
+  }, []);
 
+  // Generación y descarga de reporte multi-hoja en Excel
   const exportarExcel = () => {
-    if (!data) return;
-
+    if (!datos) return;
     const wb = XLSX.utils.book_new();
 
-    // Hoja 1: Resumen Ejecutivo
-    const resumenRows = [
-      ['REPORTE DE ANALÍTICAS - CANCHAPRO GUAYAQUIL'],
-      ['Periodo analizado:', `${data.rango.desde} al ${data.rango.hasta}`],
-      ['Generado el:', new Date().toLocaleString('es-EC', { timeZone: 'America/Guayaquil' })],
-      [],
-      ['INDICADOR', 'VALOR'],
-      ['Total de reservas activas', data.kpis.totalReservas],
-      ['Total facturado ($)', data.kpis.totalFacturado],
-      ['Total recaudado ($)', data.kpis.totalRecaudado],
-      ['Saldo pendiente por cobrar ($)', data.kpis.totalPendiente],
-      ['Ingresos en Efectivo ($)', data.kpis.totalEfectivo],
-      ['Ingresos por Transferencia ($)', data.kpis.totalTransferencia],
-      ['Día con más movimiento', data.kpis.diaPico ? `${data.kpis.diaPico.dia} (${data.kpis.diaPico.reservas} reservas)` : 'Sin datos'],
-      ['Hora pico', data.kpis.horaPico ? `${data.kpis.horaPico.hora} (${data.kpis.horaPico.reservas} reservas)` : 'Sin datos'],
-    ];
-    const wsResumen = XLSX.utils.aoa_to_sheet(resumenRows);
-    wsResumen['!cols'] = [{ wch: 32 }, { wch: 28 }];
-    XLSX.utils.book_append_sheet(wb, wsResumen, 'Resumen Ejecutivo');
-
-    // Hoja 2: Días con más movimiento
-    const diasHeader = [['Día de la semana', 'Cantidad de Reservas', 'Participación (%)', 'Total Facturado ($)', 'Total Recaudado ($)']];
-    const diasBody = data.porDia.map((d: any) => [
-      d.dia,
-      d.reservas,
-      data.kpis.totalReservas > 0 ? Number(((d.reservas / data.kpis.totalReservas) * 100).toFixed(1)) : 0,
-      d.facturado,
-      d.ingresos,
+    const hojaResumen = XLSX.utils.json_to_sheet([
+      {
+        Periodo: `${datos.rango.desde} al ${datos.rango.hasta}`,
+        Total_Reservas: datos.kpis.totalReservas,
+        Total_Facturado: datos.kpis.totalFacturado,
+        Ingresos_Recaudados: datos.kpis.totalRecaudado,
+        Saldo_Pendiente: datos.kpis.totalPendiente,
+        Ingresos_Efectivo: datos.kpis.totalEfectivo,
+        Ingresos_Transferencia: datos.kpis.totalTransferencia,
+        Dia_Mayor_Demanda: datos.kpis.diaPico ? `${datos.kpis.diaPico.dia} (${datos.kpis.diaPico.reservas})` : 'N/A',
+        Hora_Pico: datos.kpis.horaPico ? `${datos.kpis.horaPico.hora} (${datos.kpis.horaPico.reservas})` : 'N/A',
+      },
     ]);
-    const wsDias = XLSX.utils.aoa_to_sheet([...diasHeader, ...diasBody]);
-    wsDias['!cols'] = [{ wch: 20 }, { wch: 22 }, { wch: 18 }, { wch: 20 }, { wch: 20 }];
-    XLSX.utils.book_append_sheet(wb, wsDias, 'Por Día');
+    XLSX.utils.book_append_sheet(wb, hojaResumen, 'Resumen KPIs');
 
-    // Hoja 3: Horas Pico
-    const horasHeader = [['Franja Horaria', 'Cantidad de Reservas', 'Participación (%)', 'Total Facturado ($)', 'Total Recaudado ($)']];
-    const horasBody = data.porHora.map((h: any) => [
-      h.hora,
-      h.reservas,
-      data.kpis.totalReservas > 0 ? Number(((h.reservas / data.kpis.totalReservas) * 100).toFixed(1)) : 0,
-      h.facturado,
-      h.ingresos,
-    ]);
-    const wsHoras = XLSX.utils.aoa_to_sheet([...horasHeader, ...horasBody]);
-    wsHoras['!cols'] = [{ wch: 16 }, { wch: 22 }, { wch: 18 }, { wch: 20 }, { wch: 20 }];
-    XLSX.utils.book_append_sheet(wb, wsHoras, 'Por Hora');
+    const hojaDias = XLSX.utils.json_to_sheet(
+      datos.porDia.map((d) => ({
+        Dia_Semana: d.dia,
+        Reservas: d.reservas,
+        Facturado_USD: d.facturado,
+        Recaudado_USD: d.ingresos,
+      }))
+    );
+    XLSX.utils.book_append_sheet(wb, hojaDias, 'Por Dia');
 
-    // Hoja 4: Rendimiento por Cancha
-    const canchasHeader = [['Cancha', 'Reservas', 'Ingresos Recaudados ($)', 'Saldo Por Cobrar ($)']];
-    const canchasBody = data.porCancha.map((c: any) => [c.cancha, c.reservas, c.ingresos, c.porCobrar]);
-    const wsCanchas = XLSX.utils.aoa_to_sheet([...canchasHeader, ...canchasBody]);
-    wsCanchas['!cols'] = [{ wch: 24 }, { wch: 14 }, { wch: 24 }, { wch: 22 }];
-    XLSX.utils.book_append_sheet(wb, wsCanchas, 'Por Cancha');
+    const hojaHoras = XLSX.utils.json_to_sheet(
+      datos.porHora.map((h) => ({
+        Franja_Horaria: h.hora,
+        Reservas: h.reservas,
+        Facturado_USD: h.facturado,
+        Recaudado_USD: h.ingresos,
+      }))
+    );
+    XLSX.utils.book_append_sheet(wb, hojaHoras, 'Por Horario');
 
-    // Hoja 5: Detalle de Reservas
-    const detHeader = [['ID', 'Fecha', 'Hora', 'Cancha', 'Cliente', 'Teléfono', 'Valor Total ($)', 'Abonado ($)', 'Saldo ($)', 'Estado']];
-    const detBody = data.detalleReservas.map((r: any) => [
-      r.id,
-      r.fecha,
-      r.hora,
-      r.cancha,
-      r.cliente,
-      r.telefono,
-      r.valorTotal,
-      r.abonado,
-      r.saldo,
-      r.estado.toUpperCase(),
-    ]);
-    const wsDetalle = XLSX.utils.aoa_to_sheet([...detHeader, ...detBody]);
-    wsDetalle['!cols'] = [
-      { wch: 8 },
-      { wch: 13 },
-      { wch: 10 },
-      { wch: 18 },
-      { wch: 25 },
-      { wch: 15 },
-      { wch: 16 },
-      { wch: 15 },
-      { wch: 14 },
-      { wch: 14 },
-    ];
-    XLSX.utils.book_append_sheet(wb, wsDetalle, 'Detalle Reservas');
+    const hojaCanchas = XLSX.utils.json_to_sheet(
+      datos.porCancha.map((c) => ({
+        Cancha: c.cancha,
+        Reservas: c.reservas,
+        Recaudado_USD: c.ingresos,
+        Por_Cobrar_USD: c.porCobrar,
+      }))
+    );
+    XLSX.utils.book_append_sheet(wb, hojaCanchas, 'Por Cancha');
 
-    XLSX.writeFile(wb, `Analiticas_CanchaPro_${desde}_a_${hasta}.xlsx`);
+    const hojaDetalle = XLSX.utils.json_to_sheet(
+      datos.detalleReservas.map((r) => ({
+        ID: r.id,
+        Fecha: r.fecha,
+        Hora: r.hora,
+        Cancha: r.cancha,
+        Cliente: r.cliente,
+        Telefono: r.telefono,
+        Valor_Total: r.valorTotal,
+        Abonado: r.abonado,
+        Saldo_Pendiente: r.saldo,
+        Estado: r.estado,
+      }))
+    );
+    XLSX.utils.book_append_sheet(wb, hojaDetalle, 'Detalle Reservas');
+
+    XLSX.writeFile(wb, `Reporte_Analiticas_CanchaPro_${datos.rango.desde}_a_${datos.rango.hasta}.xlsx`);
   };
 
-  const maxDia = data ? Math.max(1, ...data.porDia.map((d: any) => d.reservas)) : 1;
-  const maxHora = data ? Math.max(1, ...data.porHora.map((h: any) => h.reservas)) : 1;
+  // Cálculo de valores máximos para barras proporcionales
+  const maxReservasDia = datos ? Math.max(...datos.porDia.map((d) => d.reservas), 1) : 1;
+  const maxReservasHora = datos ? Math.max(...datos.porHora.map((h) => h.reservas), 1) : 1;
 
   return (
     <div>
-      <div className="d-flex flex-wrap justify-content-between align-items-start mb-4 gap-3">
+      {/* Encabezado, filtros de rango y exportación */}
+      <div className="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
         <div>
-          <div className="cp-kicker mb-1">Inteligencia de negocio · Solo Administrador</div>
-          <h2 className="fw-bold mb-1">Analíticas detalladas</h2>
+          <div className="cp-kicker mb-1">Inteligencia de negocio · Administrador</div>
+          <h2 className="fw-bold mb-1">Analíticas del Complejo</h2>
           <p className="text-muted small mb-0">
-            Identifica los días y franjas horarias de mayor demanda y exporta el reporte en Excel.
+            Demanda por días y horarios, rendimiento por cancha e ingresos recaudados.
           </p>
         </div>
 
-        <div className="d-flex flex-wrap align-items-center gap-2">
-          <div className="bg-white border rounded-3 px-3 py-1 d-flex align-items-center gap-2 small">
-            <span className="text-muted">Desde:</span>
+        <div className="d-flex flex-wrap align-items-end gap-2">
+          <div>
+            <label className="form-label small text-muted mb-1">Desde</label>
             <input
               type="date"
+              className="form-control form-control-sm"
               value={desde}
               onChange={(e) => setDesde(e.target.value)}
-              className="border-0 bg-transparent fw-semibold"
-              style={{ outline: 'none' }}
             />
           </div>
-          <div className="bg-white border rounded-3 px-3 py-1 d-flex align-items-center gap-2 small">
-            <span className="text-muted">Hasta:</span>
+          <div>
+            <label className="form-label small text-muted mb-1">Hasta</label>
             <input
               type="date"
+              className="form-control form-control-sm"
               value={hasta}
               onChange={(e) => setHasta(e.target.value)}
-              className="border-0 bg-transparent fw-semibold"
-              style={{ outline: 'none' }}
             />
           </div>
           <button
             type="button"
-            onClick={exportarExcel}
-            disabled={!data || cargando}
-            className="btn cp-btn-primary d-flex align-items-center gap-2"
+            className="btn cp-btn-soft btn-sm px-3"
+            onClick={() => cargar(desde, hasta)}
+            disabled={cargando}
           >
-            <Download size={16} /> Descargar Excel (.xlsx)
+            Filtrar
+          </button>
+          <button
+            type="button"
+            className="btn cp-btn-primary btn-sm d-flex align-items-center gap-2 px-3"
+            onClick={exportarExcel}
+            disabled={!datos || cargando}
+          >
+            <FileSpreadsheet size={16} /> Exportar Excel
           </button>
         </div>
       </div>
 
       {error && <div className="alert alert-danger py-2">{error}</div>}
-      {cargando && !data && <div className="text-muted">Calculando métricas del periodo...</div>}
 
-      {data && (
-        <>
-          {/* 4 KPIs principales */}
-          <div className="row g-3 mb-4">
-            <div className="col-sm-6 col-xl-3">
-              <div className="cp-kpi cp-kpi-green">
-                <div className="text-muted small d-flex align-items-center gap-1">
-                  <Calendar size={14} /> Día con más movimiento
+      {cargando && !datos ? (
+        <div className="text-muted py-5 text-center">Calculando métricas del complejo...</div>
+      ) : (
+        datos && (
+          <>
+            {/* Tarjetas de indicadores clave (KPIs) */}
+            <div className="row g-3 mb-4">
+              <div className="col-sm-6 col-xl-3">
+                <div className="cp-card h-100">
+                  <div className="d-flex justify-content-between align-items-center mb-2">
+                    <span className="cp-kicker">Día mayor demanda</span>
+                    <Calendar size={16} className="text-success" />
+                  </div>
+                  <div className="fs-4 fw-bold text-dark">
+                    {datos.kpis.diaPico ? datos.kpis.diaPico.dia : 'Sin datos'}
+                  </div>
+                  <div className="small text-muted mt-1">
+                    {datos.kpis.diaPico
+                      ? `${datos.kpis.diaPico.reservas} reservas · $${datos.kpis.diaPico.ingresos.toFixed(2)}`
+                      : '0 turnos registrados'}
+                  </div>
                 </div>
-                <div className="fs-3 fw-bold my-1">
-                  {data.kpis.diaPico ? data.kpis.diaPico.dia : 'Sin datos'}
+              </div>
+
+              <div className="col-sm-6 col-xl-3">
+                <div className="cp-card h-100">
+                  <div className="d-flex justify-content-between align-items-center mb-2">
+                    <span className="cp-kicker">Horario pico</span>
+                    <Clock size={16} className="text-success" />
+                  </div>
+                  <div className="fs-4 fw-bold text-dark">
+                    {datos.kpis.horaPico ? datos.kpis.horaPico.hora : 'Sin datos'}
+                  </div>
+                  <div className="small text-muted mt-1">
+                    {datos.kpis.horaPico
+                      ? `${datos.kpis.horaPico.reservas} turnos ocupados`
+                      : 'Sin franja dominante'}
+                  </div>
                 </div>
-                <div className="text-muted" style={{ fontSize: '0.78rem' }}>
-                  {data.kpis.diaPico
-                    ? `${data.kpis.diaPico.reservas} reservas · $${data.kpis.diaPico.ingresos.toFixed(2)}`
-                    : 'No hay reservas en el rango'}
+              </div>
+
+              <div className="col-sm-6 col-xl-3">
+                <div className="cp-card h-100">
+                  <div className="d-flex justify-content-between align-items-center mb-2">
+                    <span className="cp-kicker">Ingresos recaudados</span>
+                    <DollarSign size={16} className="text-success" />
+                  </div>
+                  <div className="fs-4 fw-bold" style={{ color: '#1b653d' }}>
+                    ${datos.kpis.totalRecaudado.toFixed(2)}
+                  </div>
+                  <div className="small text-muted mt-1">
+                    Efectivo: ${datos.kpis.totalEfectivo.toFixed(2)} · Transf: ${datos.kpis.totalTransferencia.toFixed(2)}
+                  </div>
+                </div>
+              </div>
+
+              <div className="col-sm-6 col-xl-3">
+                <div className="cp-card h-100">
+                  <div className="d-flex justify-content-between align-items-center mb-2">
+                    <span className="cp-kicker">Total reservas</span>
+                    <TrendingUp size={16} className="text-success" />
+                  </div>
+                  <div className="fs-4 fw-bold text-dark">{datos.kpis.totalReservas}</div>
+                  <div className="small text-muted mt-1">
+                    Saldo pendiente: ${datos.kpis.totalPendiente.toFixed(2)}
+                  </div>
                 </div>
               </div>
             </div>
 
-            <div className="col-sm-6 col-xl-3">
-              <div className="cp-kpi cp-kpi-lime">
-                <div className="text-muted small d-flex align-items-center gap-1">
-                  <Clock size={14} /> Hora pico
-                </div>
-                <div className="fs-3 fw-bold my-1">
-                  {data.kpis.horaPico ? data.kpis.horaPico.hora : 'Sin datos'}
-                </div>
-                <div className="text-muted" style={{ fontSize: '0.78rem' }}>
-                  {data.kpis.horaPico
-                    ? `${data.kpis.horaPico.reservas} turnos ocupados`
-                    : 'No hay reservas en el rango'}
-                </div>
-              </div>
-            </div>
+            {/* Gráficos comparativos por día y franja horaria */}
+            <div className="row g-4 mb-4">
+              {/* Movimiento semanal */}
+              <div className="col-lg-6">
+                <div className="cp-card h-100">
+                  <h5 className="fw-bold mb-1">Movimiento por día de la semana</h5>
+                  <p className="text-muted small mb-4">Comparativa de turnos e ingresos de lunes a domingo</p>
 
-            <div className="col-sm-6 col-xl-3">
-              <div className="cp-kpi cp-kpi-blue">
-                <div className="text-muted small d-flex align-items-center gap-1">
-                  <TrendingUp size={14} /> Recaudación del periodo
-                </div>
-                <div className="fs-3 fw-bold my-1">${data.kpis.totalRecaudado.toFixed(2).replace('.', ',')}</div>
-                <div className="text-muted" style={{ fontSize: '0.78rem' }}>
-                  Efectivo: ${data.kpis.totalEfectivo.toFixed(2)} · Transf: ${data.kpis.totalTransferencia.toFixed(2)}
-                </div>
-              </div>
-            </div>
-
-            <div className="col-sm-6 col-xl-3">
-              <div className="cp-kpi cp-kpi-amber">
-                <div className="text-muted small">Reservas / Por cobrar</div>
-                <div className="fs-3 fw-bold my-1">{data.kpis.totalReservas} turnos</div>
-                <div className="text-muted" style={{ fontSize: '0.78rem' }}>
-                  Saldo pendiente: ${data.kpis.totalPendiente.toFixed(2)}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="row g-4 mb-4">
-            {/* Días con más movimiento */}
-            <div className="col-lg-6">
-              <div className="cp-card h-100">
-                <h5 className="fw-bold mb-1">Movimiento por día de la semana</h5>
-                <p className="text-muted small mb-4">Comparativa de turnos e ingresos de lunes a domingo</p>
-
-                <div className="d-grid gap-3">
-                  {data.porDia.map((d: any) => {
-                    const pct = Math.round((d.reservas / maxDia) * 100);
-                    const esTop = data.kpis.diaPico && data.kpis.diaPico.dia === d.dia && d.reservas > 0;
-                    return (
-                      <div key={d.dia}>
-                        <div className="d-flex justify-content-between small mb-1">
-                          <span className="fw-semibold">
-                            {d.dia} {esTop && <span className="cp-badge-pagado ms-1">Mayor demanda</span>}
-                          </span>
-                          <span className="text-muted">
-                            <strong>{d.reservas}</strong> reservas · ${d.ingresos.toFixed(2)}
-                          </span>
+                  <div className="d-grid gap-3">
+                    {datos.porDia.map((d) => {
+                      const pct = Math.round((d.reservas / maxReservasDia) * 100);
+                      const esPico = datos.kpis.diaPico?.dia === d.dia && d.reservas > 0;
+                      return (
+                        <div key={d.dia}>
+                          <div className="d-flex justify-content-between align-items-center small mb-1">
+                            <span className="fw-semibold">
+                              {d.dia}{' '}
+                              {esPico && <span className="cp-badge-pagado ms-1">Mayor demanda</span>}
+                            </span>
+                            <span className="text-muted">
+                              <strong className="text-dark">{d.reservas}</strong> reservas · ${d.ingresos.toFixed(2)}
+                            </span>
+                          </div>
+                          <div className="progress" style={{ height: '9px', backgroundColor: '#eef3ef' }}>
+                            <div
+                              className="progress-bar"
+                              style={{
+                                width: `${pct}%`,
+                                backgroundColor: esPico ? '#165232' : '#40916c',
+                                borderRadius: '999px',
+                              }}
+                            />
+                          </div>
                         </div>
-                        <div className="progress" style={{ height: 10, backgroundColor: '#eef2f0' }}>
-                          <div
-                            className="progress-bar"
-                            style={{
-                              width: `${pct}%`,
-                              backgroundColor: esTop ? '#1b653d' : '#65a30d',
-                              borderRadius: 6,
-                            }}
-                          />
-                        </div>
-                      </div>
-                    );
-                  })}
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              {/* Demanda por franja horaria */}
+              <div className="col-lg-6">
+                <div className="cp-card h-100">
+                  <h5 className="fw-bold mb-1">Franjas horarias con más movimiento</h5>
+                  <p className="text-muted small mb-4">Demanda por hora desde apertura hasta cierre</p>
+
+                  <div className="table-responsive" style={{ maxHeight: '340px' }}>
+                    <table className="table table-borderless align-middle mb-0">
+                      <thead>
+                        <tr className="text-muted" style={{ fontSize: '0.72rem', letterSpacing: '0.05em' }}>
+                          <th>HORA</th>
+                          <th style={{ width: '45%' }}>DEMANDA</th>
+                          <th className="text-end">TURNOS</th>
+                          <th className="text-end">RECAUDADO</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {datos.porHora.map((h) => {
+                          const pct = Math.round((h.reservas / maxReservasHora) * 100);
+                          const esPico = datos.kpis.horaPico?.hora === h.hora && h.reservas > 0;
+                          return (
+                            <tr key={h.hora} className="border-top">
+                              <td className="small fw-semibold py-2">{h.hora}</td>
+                              <td className="py-2">
+                                <div className="progress" style={{ height: '7px', backgroundColor: '#eef3ef' }}>
+                                  <div
+                                    className="progress-bar"
+                                    style={{
+                                      width: `${pct}%`,
+                                      backgroundColor: esPico ? '#165232' : '#74c69d',
+                                    }}
+                                  />
+                                </div>
+                              </td>
+                              <td className="small text-end fw-semibold py-2">{h.reservas}</td>
+                              <td className="small text-end text-muted py-2">${h.ingresos.toFixed(2)}</td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
               </div>
             </div>
 
-            {/* Horas con más movimiento */}
-            <div className="col-lg-6">
-              <div className="cp-card h-100">
-                <h5 className="fw-bold mb-1">Franjas horarias con más movimiento</h5>
-                <p className="text-muted small mb-3">Demanda por hora desde apertura (08:00) hasta cierre (22:00)</p>
+            {/* Tabla de rendimiento por cancha */}
+            <div className="cp-card">
+              <h5 className="fw-bold mb-1">Rendimiento por cancha en el periodo</h5>
+              <p className="text-muted small mb-3">Turnos reservados, dinero cobrado y saldos pendientes por cancha</p>
 
-                <div className="table-responsive" style={{ maxHeight: 330 }}>
-                  <table className="table table-borderless align-middle mb-0">
-                    <thead>
-                      <tr className="text-muted" style={{ fontSize: '0.72rem', letterSpacing: '0.05em' }}>
-                        <th>HORA</th>
-                        <th>DEMANDA</th>
-                        <th className="text-end">TURNOS</th>
-                        <th className="text-end">RECAUDADO</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {data.porHora.map((h: any) => {
-                        const pct = Math.round((h.reservas / maxHora) * 100);
-                        const esHoraTop = data.kpis.horaPico && data.kpis.horaPico.hora === h.hora && h.reservas > 0;
-                        return (
-                          <tr key={h.hora} className="border-top">
-                            <td className="fw-semibold small py-2">{h.hora}</td>
-                            <td style={{ width: '42%' }}>
-                              <div className="progress" style={{ height: 8, backgroundColor: '#eef2f0' }}>
-                                <div
-                                  className="progress-bar"
-                                  style={{
-                                    width: `${pct}%`,
-                                    backgroundColor: esHoraTop ? '#1b653d' : '#84cc16',
-                                  }}
-                                />
-                              </div>
-                            </td>
-                            <td className="text-end small fw-semibold">{h.reservas}</td>
-                            <td className="text-end small text-muted">${h.ingresos.toFixed(2)}</td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Rendimiento por cancha */}
-          <div className="cp-card">
-            <h5 className="fw-bold mb-3">Rendimiento por cancha en el periodo</h5>
-            <div className="table-responsive">
-              <table className="table table-borderless align-middle mb-0">
-                <thead>
-                  <tr className="text-muted" style={{ fontSize: '0.72rem', letterSpacing: '0.05em' }}>
-                    <th>CANCHA</th>
-                    <th>RESERVAS</th>
-                    <th>INGRESOS RECAUDADOS</th>
-                    <th>SALDO POR COBRAR</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.porCancha.length === 0 ? (
-                    <tr>
-                      <td colSpan={4} className="text-center text-muted py-3 small">
-                        Sin movimientos registrados en las fechas seleccionadas.
-                      </td>
+              <div className="table-responsive">
+                <table className="table table-borderless align-middle mb-0">
+                  <thead>
+                    <tr className="text-muted" style={{ fontSize: '0.72rem', letterSpacing: '0.05em' }}>
+                      <th>CANCHA</th>
+                      <th>RESERVAS</th>
+                      <th>INGRESOS RECAUDADOS</th>
+                      <th>SALDO POR COBRAR</th>
                     </tr>
-                  ) : (
-                    data.porCancha.map((c: any) => (
-                      <tr key={c.canchaId} className="border-top">
-                        <td className="fw-semibold small py-3">{c.cancha}</td>
-                        <td className="small">{c.reservas}</td>
-                        <td className="small fw-semibold" style={{ color: '#1b653d' }}>
-                          ${c.ingresos.toFixed(2)}
+                  </thead>
+                  <tbody>
+                    {datos.porCancha.length === 0 ? (
+                      <tr>
+                        <td colSpan={4} className="text-center text-muted py-4 small">
+                          No hay reservas registradas en el rango de fechas seleccionado.
                         </td>
-                        <td className="small text-danger fw-semibold">${c.porCobrar.toFixed(2)}</td>
                       </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
+                    ) : (
+                      datos.porCancha.map((c) => (
+                        <tr key={c.cancha} className="border-top">
+                          <td className="small fw-semibold py-3">{c.cancha}</td>
+                          <td className="small py-3">{c.reservas} turnos</td>
+                          <td className="small fw-semibold py-3" style={{ color: '#1b653d' }}>
+                            ${c.ingresos.toFixed(2)}
+                          </td>
+                          <td className="small text-muted py-3">${c.porCobrar.toFixed(2)}</td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
             </div>
-          </div>
-        </>
+          </>
+        )
       )}
     </div>
   );

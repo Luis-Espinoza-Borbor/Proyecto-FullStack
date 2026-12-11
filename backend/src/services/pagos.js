@@ -1,9 +1,11 @@
 'use strict';
 
+// Dependencias y utilidades
 const { badRequest, notFound, conflict } = require('../errors');
 const { cuerpo, parseId, numero, fecha, enumerado, texto, redondear, centavos, transaccion, hoy } = require('../util');
 const reservas = require('./reservas');
 
+// Consulta base y formateo de pagos
 const mapear = (p) => ({
   id: p.id,
   reservaId: p.reserva_id,
@@ -24,12 +26,14 @@ const SELECT_PAGO = `
   JOIN clientes cl ON cl.id = r.cliente_id
   JOIN canchas ca ON ca.id = r.cancha_id`;
 
+// Consulta de pago por ID
 function obtener(db, id) {
   const fila = db.prepare(`${SELECT_PAGO} WHERE p.id = ?`).get(id);
   if (!fila) throw notFound('Pago no encontrado');
   return mapear(fila);
 }
 
+// Consulta de reservas con saldo pendiente
 function pendientes(db) {
   const lista = reservas.listar(db, { estado: 'reservado' }).filter((r) => r.saldo > 0);
   return {
@@ -39,6 +43,7 @@ function pendientes(db) {
   };
 }
 
+// Listado de pagos y resumen financiero mensual
 function listar(db, query = {}) {
   let mes = hoy().slice(0, 7);
   if (query.mes !== undefined) {
@@ -82,6 +87,7 @@ function listar(db, query = {}) {
   };
 }
 
+// Registro de nuevo pago o abono
 function registrar(db, body) {
   body = cuerpo(body);
   const reservaId = parseId(body.reservaId, 'reservaId');
@@ -113,4 +119,5 @@ function registrar(db, body) {
   });
 }
 
+// Exportaciones
 module.exports = { listar, obtener, pendientes, registrar };

@@ -1,4 +1,8 @@
-@"
-firebase-service-account.json
+node_modules/
+dist/
+.env
+*.sqlite
+*.db
 backups/
-"@ | Out-File -Append -Encoding utf8 .gitignore
+whatsapp-auth/
+firebase-service-account.json

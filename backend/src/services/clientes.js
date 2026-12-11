@@ -1,8 +1,10 @@
 'use strict';
 
+// Dependencias y utilidades
 const { badRequest, notFound, conflict } = require('../errors');
 const { cuerpo, texto, esViolacionUnica, redondear, formatHora } = require('../util');
 
+// Consulta base y formateo de cliente
 const SELECT_CLIENTE = `
   SELECT c.id, c.nombre, c.telefono, c.correo, c.cedula, c.direccion, c.observaciones,
     (SELECT COUNT(*) FROM reservas r
@@ -26,6 +28,7 @@ const mapear = (c) => ({
   saldo: redondear(c.saldo),
 });
 
+// Normalización y validación de teléfono
 function normalizarTelefono(valor) {
   const limpio = String(valor ?? '').replace(/[\s\-()]/g, '');
   if (!/^\+?\d{7,15}$/.test(limpio)) {
@@ -34,6 +37,7 @@ function normalizarTelefono(valor) {
   return limpio;
 }
 
+// Listado y búsqueda de clientes
 function listar(db, query = {}) {
   const q = texto(query.q, 'q', { max: 60 });
   if (!q) return db.prepare(`${SELECT_CLIENTE} ORDER BY c.nombre`).all().map(mapear);
@@ -43,12 +47,14 @@ function listar(db, query = {}) {
     .map(mapear);
 }
 
+// Consulta de cliente por ID
 function obtener(db, id) {
   const fila = db.prepare(`${SELECT_CLIENTE} WHERE c.id = ?`).get(id);
   if (!fila) throw notFound('Cliente no encontrado');
   return mapear(fila);
 }
 
+// Inserción y creación de cliente
 function insertar(db, datos) {
   const nombre = texto(datos.nombre, 'nombre', { requerido: true, max: 80 });
   const telefono = normalizarTelefono(datos.telefono);
@@ -75,6 +81,7 @@ function crear(db, body) {
   return obtener(db, insertar(db, cuerpo(body)));
 }
 
+// Actualización de cliente
 function actualizar(db, id, body) {
   body = cuerpo(body);
   const actual = db.prepare('SELECT * FROM clientes WHERE id = ?').get(id);
@@ -100,6 +107,7 @@ function actualizar(db, id, body) {
   }
 }
 
+// Eliminación de cliente
 function eliminar(db, id) {
   const actual = db.prepare('SELECT id FROM clientes WHERE id = ?').get(id);
   if (!actual) throw notFound('Cliente no encontrado');
@@ -113,6 +121,7 @@ function eliminar(db, id) {
   return { eliminado: true, id };
 }
 
+// Historial de reservas del cliente
 function listarReservas(db, id) {
   const cliente = obtener(db, id);
   const filas = db
@@ -147,4 +156,5 @@ function listarReservas(db, id) {
   };
 }
 
+// Exportaciones
 module.exports = { listar, obtener, crear, actualizar, eliminar, listarReservas, insertar, normalizarTelefono };

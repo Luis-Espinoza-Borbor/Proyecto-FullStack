@@ -1,9 +1,11 @@
 'use strict';
 
+// Dependencias y utilidades
 const crypto = require('node:crypto');
-const { badRequest, unauthorized } = require('../errors');
+const { unauthorized } = require('../errors');
 const { cuerpo, texto } = require('../util');
 
+// Verificación de contraseña encriptada
 function verificarPassword(password, stored) {
   const [salt, keyHex] = String(stored || '').split(':');
   if (!salt || !keyHex) return false;
@@ -12,6 +14,7 @@ function verificarPassword(password, stored) {
   return keyBuf.length === derived.length && crypto.timingSafeEqual(keyBuf, derived);
 }
 
+// Formateo de datos públicos del usuario
 const mapearUsuario = (u) => ({
   id: u.id,
   nombre: u.nombre,
@@ -19,6 +22,7 @@ const mapearUsuario = (u) => ({
   rol: u.rol,
 });
 
+// Inicio de sesión y generación de token
 function login(db, body) {
   body = cuerpo(body);
   const correo = texto(body.correo, 'correo', { requerido: true, max: 120 }).toLowerCase();
@@ -35,6 +39,7 @@ function login(db, body) {
   return { token, usuario: mapearUsuario(usuario) };
 }
 
+// Validación de sesión mediante token
 function obtenerPorToken(db, token) {
   if (!token) throw unauthorized('Token no proporcionado');
   const fila = db
@@ -49,4 +54,5 @@ function obtenerPorToken(db, token) {
   return mapearUsuario(fila);
 }
 
+// Exportaciones
 module.exports = { login, obtenerPorToken };

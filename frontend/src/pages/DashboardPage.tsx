@@ -1,20 +1,26 @@
+// Dependencias, enrutamiento, iconos y servicios
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Clock, Plus, Calendar } from 'lucide-react';
 import { api, hoyGuayaquil } from '../services/api';
 
+// Vista principal del panel operativo diario
 export function DashboardPage() {
+  // Estados de fecha seleccionada, datos del resumen y errores
   const [fecha, setFecha] = useState(hoyGuayaquil());
   const [data, setData] = useState<any>(null);
   const [error, setError] = useState('');
 
+  // Consulta de métricas y agenda al cambiar la fecha
   useEffect(() => {
+    setError('');
     api
       .resumenDashboard(fecha)
       .then(setData)
       .catch((e: any) => setError(e.message));
   }, [fecha]);
 
+  // Formateo legible de fecha seleccionada
   const fechaLegible = new Date(`${fecha}T12:00:00`).toLocaleDateString('es-EC', {
     weekday: 'long',
     day: 'numeric',
@@ -25,19 +31,26 @@ export function DashboardPage() {
   if (error) return <div className="alert alert-danger">{error}</div>;
   if (!data) return <div className="text-muted">Cargando resumen operativo...</div>;
 
+  const esHoy = fecha === hoyGuayaquil();
+
   return (
     <div>
-      {/* Cabecera */}
+      {/* Encabezado y selector de fecha */}
       <div className="d-flex flex-wrap justify-content-between align-items-start mb-4 gap-3">
         <div>
           <div className="cp-kicker mb-1">{fechaLegible} · Resumen operativo</div>
-          <h2 className="fw-bold mb-1">Buenos días, administrador 👋</h2>
-          <p className="text-muted small mb-0">Aquí tienes el estado de tus canchas para hoy.</p>
+          <h2 className="fw-bold mb-1">Panel operativo</h2>
+          <p className="text-muted small mb-0">
+            {esHoy ? 'Estado actual de las canchas para hoy.' : 'Consulta operativa de la fecha seleccionada.'}
+          </p>
         </div>
 
-        <label className="bg-white border rounded-3 px-3 py-2 d-flex align-items-center gap-2 small shadow-xs" style={{ cursor: 'pointer' }}>
+        <label
+          className="bg-white border rounded-3 px-3 py-2 d-flex align-items-center gap-2 small shadow-xs"
+          style={{ cursor: 'pointer' }}
+        >
           <Clock size={15} className="text-muted" />
-          <span className="fw-medium">Hoy ·</span>
+          <span className="fw-medium">{esHoy ? 'Hoy ·' : 'Fecha ·'}</span>
           <input
             type="date"
             value={fecha}
@@ -48,14 +61,14 @@ export function DashboardPage() {
         </label>
       </div>
 
-      {/* 4 KPIs */}
+      {/* Tarjetas de indicadores operativos (KPIs) */}
       <div className="row g-3 mb-4">
         <div className="col-sm-6 col-xl-3">
           <div className="cp-kpi cp-kpi-green">
-            <div className="text-muted small">Reservas de hoy</div>
+            <div className="text-muted small">{esHoy ? 'Reservas de hoy' : 'Reservas del día'}</div>
             <div className="fs-2 fw-bold my-1">{data.reservas.total}</div>
             <div className="text-muted" style={{ fontSize: '0.78rem' }}>
-              {data.reservas.confirmadas} confirmadas · {data.reservas.pendientes} pendientes
+              {data.reservas.confirmadas} pagadas · {data.reservas.pendientes} con abono
             </div>
           </div>
         </div>
@@ -75,7 +88,7 @@ export function DashboardPage() {
         <div className="col-sm-6 col-xl-3">
           <div className="cp-kpi cp-kpi-blue">
             <div className="text-muted small">Ingresos del día</div>
-            <div className="fs-2 fw-bold my-1">${data.ingresosDia.toFixed(2).replace('.', ',')}</div>
+            <div className="fs-2 fw-bold my-1">${data.ingresosDia.toFixed(2)}</div>
             <div className="text-muted" style={{ fontSize: '0.78rem' }}>Abonos y pagos registrados</div>
           </div>
         </div>
@@ -83,20 +96,21 @@ export function DashboardPage() {
         <div className="col-sm-6 col-xl-3">
           <div className="cp-kpi cp-kpi-amber">
             <div className="text-muted small">Saldos pendientes</div>
-            <div className="fs-2 fw-bold my-1">${data.saldosPendientes.monto.toFixed(2).replace('.', ',')}</div>
+            <div className="fs-2 fw-bold my-1">${data.saldosPendientes.monto.toFixed(2)}</div>
             <div className="text-muted" style={{ fontSize: '0.78rem' }}>
-              {data.saldosPendientes.cantidad} clientes por completar
+              {data.saldosPendientes.cantidad} reservas por completar
             </div>
           </div>
         </div>
       </div>
 
-      {/* Agenda + Acciones rápidas */}
+      {/* Agenda del día y accesos directos */}
       <div className="row g-4">
+        {/* Tabla de turnos programados */}
         <div className="col-lg-8">
           <div className="cp-card h-100">
             <div className="d-flex justify-content-between align-items-center mb-3">
-              <h5 className="fw-bold mb-0">Agenda de hoy</h5>
+              <h5 className="fw-bold mb-0">{esHoy ? 'Agenda de hoy' : 'Agenda del día'}</h5>
               <Link to="/calendario" className="text-decoration-none small fw-semibold" style={{ color: '#1b653d' }}>
                 Ver calendario →
               </Link>
@@ -128,6 +142,8 @@ export function DashboardPage() {
                         <td>
                           {item.estado === 'pagado' ? (
                             <span className="cp-badge-pagado">Pagado</span>
+                          ) : item.estado === 'no_asistio' ? (
+                            <span className="badge bg-secondary-subtle text-secondary">No asistió</span>
                           ) : (
                             <span className="cp-badge-abono">Con abono</span>
                           )}
@@ -141,6 +157,7 @@ export function DashboardPage() {
           </div>
         </div>
 
+        {/* Panel lateral de acciones rápidas y alertas */}
         <div className="col-lg-4 d-flex flex-column gap-3">
           <div className="cp-card">
             <h5 className="fw-bold mb-3">Acciones rápidas</h5>
@@ -170,6 +187,7 @@ export function DashboardPage() {
         </div>
       </div>
 
+      {/* Pie de página operativo */}
       <footer className="text-muted mt-4" style={{ fontSize: '0.72rem' }}>
         CanchaPro · Sistema administrativo de reservas
       </footer>
