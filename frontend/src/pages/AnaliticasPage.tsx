@@ -1,4 +1,3 @@
-// Dependencias, iconos y servicios
 import { useEffect, useState } from 'react';
 import * as XLSX from 'xlsx';
 import { FileSpreadsheet, TrendingUp, Clock, Calendar, DollarSign } from 'lucide-react';

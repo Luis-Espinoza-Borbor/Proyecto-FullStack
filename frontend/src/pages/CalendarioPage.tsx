@@ -1,4 +1,3 @@
-// Dependencias, enrutamiento, servicios y tipos
 import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api, hoyGuayaquil } from '../services/api';

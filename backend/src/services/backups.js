@@ -1,6 +1,5 @@
 'use strict';
 
-// Dependencias y utilidades
 const fs = require('node:fs');
 const path = require('node:path');
 const sqlite = require('node:sqlite');

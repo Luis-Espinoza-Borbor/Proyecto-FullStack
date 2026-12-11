@@ -1,6 +1,5 @@
 'use strict';
 
-// Dependencias y utilidades
 const { badRequest, notFound, conflict } = require('../errors');
 const { cuerpo, texto, esViolacionUnica, redondear, formatHora } = require('../util');
 

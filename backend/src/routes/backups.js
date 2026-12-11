@@ -1,6 +1,5 @@
 'use strict';
 
-// Dependencias y middleware
 const { Router } = require('express');
 const backups = require('../services/backups');
 const { requerirRol } = require('../middleware/auth');

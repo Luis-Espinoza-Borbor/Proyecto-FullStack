@@ -1,4 +1,3 @@
-// Importación de tipos del modelo
 import type { Cancha, Cliente, Configuracion, DisponibilidadDia, Reserva, Usuario } from '../types/models';
 
 // URL base del servidor backend

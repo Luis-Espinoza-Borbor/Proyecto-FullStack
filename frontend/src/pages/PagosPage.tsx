@@ -1,4 +1,3 @@
-// Dependencias, servicios y tipos
 import { useEffect, useState, type FormEvent } from 'react';
 import { api, hoyGuayaquil } from '../services/api';
 import type { MetodoPago, Reserva } from '../types/models';

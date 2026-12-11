@@ -1,6 +1,5 @@
 'use strict';
 
-// Dependencias y utilidades
 const { Router } = require('express');
 const servicio = require('../services/pagos');
 const { parseId } = require('../util');

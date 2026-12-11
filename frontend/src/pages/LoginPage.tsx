@@ -1,4 +1,3 @@
-// Dependencias, servicios y tipos
 import { useState, type FormEvent } from 'react';
 import { api } from '../services/api';
 import type { Usuario } from '../types/models';

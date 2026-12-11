@@ -1,4 +1,3 @@
-// Roles y datos de autenticación de usuarios
 export type RolUsuario = 'admin' | 'recepcionista';
 
 export interface Usuario {

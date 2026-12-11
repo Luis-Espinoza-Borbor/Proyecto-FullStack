@@ -1,6 +1,5 @@
 'use strict';
 
-// Dependencias y librerías de WhatsApp
 const path = require('node:path');
 const cron = require('node-cron');
 const pino = require('pino');
@@ -121,7 +120,7 @@ function construirMensajeConfirmacion(g) {
 function construirMensajeRecordatorio(g) {
   return (
     `*CanchaPro Guayaquil* - Recordatorio de Reserva\n\n` +
-    `Hola *${g.cliente_nombre}*, te recordamos tu reserva de mañana:\n` +
+    `Hola *${g.cliente_nombre}*, te recordamos tu reserva:\n` +
     `• *Cancha:* ${g.cancha_nombre}\n` +
     `• *Fecha:* ${g.fecha}\n` +
     `• *Horario:* ${g.rangoHorario}\n` +

@@ -1,4 +1,3 @@
-// Dependencias, enrutamiento, servicios y tipos
 import { useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { api } from './services/api';

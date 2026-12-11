@@ -1,6 +1,5 @@
 'use strict';
 
-// Dependencias y utilidades
 const crypto = require('node:crypto');
 const { unauthorized } = require('../errors');
 const { cuerpo, texto } = require('../util');

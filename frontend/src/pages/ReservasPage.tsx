@@ -1,4 +1,3 @@
-// Dependencias, enrutamiento, iconos, servicios y tipos
 import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Check, MessageCircle, Trash2 } from 'lucide-react';

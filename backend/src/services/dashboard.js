@@ -1,6 +1,5 @@
 'use strict';
 
-// Dependencias y servicios
 const { fecha, formatHora, redondear, hoy, horaActual } = require('../util');
 const configuracion = require('./configuracion');
 const reservas = require('./reservas');

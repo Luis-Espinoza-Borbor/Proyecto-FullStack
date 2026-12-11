@@ -1,6 +1,5 @@
 'use strict';
 
-// Dependencias y utilidades
 const { badRequest } = require('../errors');
 const { cuerpo, texto, numero, hora, formatHora, transaccion } = require('../util');
 

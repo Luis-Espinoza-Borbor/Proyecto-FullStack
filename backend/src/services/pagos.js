@@ -1,6 +1,5 @@
 'use strict';
 
-// Dependencias y utilidades
 const { badRequest, notFound, conflict } = require('../errors');
 const { cuerpo, parseId, numero, fecha, enumerado, texto, redondear, centavos, transaccion, hoy } = require('../util');
 const reservas = require('./reservas');

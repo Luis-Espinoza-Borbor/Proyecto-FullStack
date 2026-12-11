@@ -1,6 +1,5 @@
 'use strict';
 
-// Dependencias y middleware
 const { Router } = require('express');
 const servicio = require('../services/dashboard');
 const configuracion = require('../services/configuracion');

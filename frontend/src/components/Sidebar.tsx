@@ -1,4 +1,3 @@
-// Dependencias e iconos
 import { NavLink } from 'react-router-dom';
 import { LayoutGrid, Calendar, Plus, Users, DollarSign, BarChart3, Settings, LogOut } from 'lucide-react';
 import type { Usuario } from '../types/models';

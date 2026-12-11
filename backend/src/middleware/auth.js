@@ -1,6 +1,5 @@
 'use strict';
 
-// Dependencias y errores
 const { unauthorized, forbidden } = require('../errors');
 const servicioAuth = require('../services/auth');
 

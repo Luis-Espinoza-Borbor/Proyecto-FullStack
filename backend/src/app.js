@@ -1,6 +1,5 @@
 'use strict';
 
-// Dependencias, servicios y enrutadores
 const express = require('express');
 const cors = require('cors');
 const { HttpError, notFound } = require('./errors');

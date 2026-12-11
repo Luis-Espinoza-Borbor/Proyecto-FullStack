@@ -1,4 +1,3 @@
-// Dependencias, iconos, servicios y tipos
 import { useEffect, useState, type FormEvent } from 'react';
 import { Plus, Search, Check } from 'lucide-react';
 import { api } from '../services/api';

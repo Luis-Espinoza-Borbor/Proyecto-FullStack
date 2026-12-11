@@ -1,4 +1,3 @@
-// Dependencias, enrutamiento, iconos y servicios
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Clock, Plus, Calendar } from 'lucide-react';
